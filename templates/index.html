@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PDF Cleaner — Efrez.tn</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0d0f;
+      --surface: #16161a;
+      --border: #2a2a32;
+      --accent: #e8ff47;
+      --accent2: #47ffe8;
+      --text: #f0f0f0;
+      --muted: #666;
+      --danger: #ff4747;
+      --success: #47ff8a;
+    }
+
+    body {
+      font-family: 'Syne', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      overflow-x: hidden;
+    }
+
+    /* Background grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(232,255,71,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(232,255,71,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 560px;
+    }
+
+    header {
+      margin-bottom: 3rem;
+      text-align: center;
+    }
+
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 1.5rem;
+    }
+
+    .logo-icon {
+      width: 42px;
+      height: 42px;
+      background: var(--accent);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .logo-icon svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .logo-text {
+      font-size: 1.1rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 6vw, 3rem);
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+    }
+
+    h1 span {
+      color: var(--accent);
+    }
+
+    .subtitle {
+      margin-top: 0.75rem;
+      color: var(--muted);
+      font-size: 0.95rem;
+      font-family: 'DM Mono', monospace;
+      line-height: 1.6;
+    }
+
+    /* Drop zone */
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: 16px;
+      background: var(--surface);
+      padding: 3rem 2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s, transform 0.15s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .drop-zone:hover,
+    .drop-zone.drag-over {
+      border-color: var(--accent);
+      background: rgba(232,255,71,0.04);
+      transform: translateY(-2px);
+    }
+
+    .drop-zone.has-file {
+      border-color: var(--accent2);
+      border-style: solid;
+    }
+
+    .drop-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .drop-icon {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 1rem;
+      background: rgba(232,255,71,0.1);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s;
+    }
+
+    .drop-zone:hover .drop-icon {
+      background: rgba(232,255,71,0.18);
+    }
+
+    .drop-icon svg { width: 28px; height: 28px; stroke: var(--accent); }
+
+    .drop-label {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .drop-sublabel {
+      margin-top: 0.4rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+    }
+
+    .file-name {
+      margin-top: 0.75rem;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.82rem;
+      color: var(--accent2);
+      display: none;
+    }
+
+    /* What gets removed section */
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin: 1.5rem 0;
+    }
+
+    .tag {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0.35rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-family: 'DM Mono', monospace;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .tag-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--danger);
+      flex-shrink: 0;
+    }
+
+    /* Button */
+    .btn {
+      width: 100%;
+      padding: 1rem;
+      background: var(--accent);
+      color: #0d0d0f;
+      border: none;
+      border-radius: 10px;
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s, opacity 0.2s;
+      margin-top: 1rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(232,255,71,0.25);
+    }
+
+    .btn:active:not(:disabled) { transform: translateY(0); }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Progress bar inside button */
+    .btn .progress-bar {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      background: rgba(0,0,0,0.15);
+      width: 0%;
+      transition: width 0.4s ease;
+    }
+
+    .btn span { position: relative; z-index: 1; }
+
+    /* Status messages */
+    .status {
+      margin-top: 1rem;
+      padding: 0.85rem 1rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-family: 'DM Mono', monospace;
+      display: none;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status.error {
+      background: rgba(255,71,71,0.1);
+      border: 1px solid rgba(255,71,71,0.3);
+      color: #ff8a8a;
+      display: flex;
+    }
+
+    .status.success {
+      background: rgba(71,255,138,0.1);
+      border: 1px solid rgba(71,255,138,0.3);
+      color: var(--success);
+      display: flex;
+    }
+
+    footer {
+      margin-top: 3rem;
+      text-align: center;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    /* Spinner */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(13,13,15,0.3);
+      border-top-color: #0d0d0f;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+
+    /* Entrance animation */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .container > * {
+      animation: fadeUp 0.5s ease both;
+    }
+    header { animation-delay: 0s; }
+    .card  { animation-delay: 0.1s; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">
+        <div class="logo-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#0d0d0f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14,2 14,8 20,8"/>
+            <line x1="9" y1="15" x2="15" y2="15"/>
+            <line x1="9" y1="11" x2="11" y2="11"/>
+          </svg>
+        </div>
+        <span class="logo-text">PDF Cleaner</span>
+      </div>
+      <h1>Nettoyer vos<br/><span>bons de livraison</span></h1>
+      <p class="subtitle">Suppression automatique des données sensibles<br/>sur tous les bons First Delivery — Efrez.tn</p>
+    </header>
+
+    <div class="card">
+      <div class="drop-zone" id="dropZone">
+        <input type="file" id="fileInput" accept=".pdf" />
+        <div class="drop-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17,8 12,3 7,8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </div>
+        <div class="drop-label">Glisser le PDF ici ou cliquer</div>
+        <div class="drop-sublabel">Fichier .pdf — max 50 MB</div>
+        <div class="file-name" id="fileName"></div>
+      </div>
+
+      <div class="tags">
+        <div class="tag"><span class="tag-dot"></span> CIN 11118797 masqué</div>
+        <div class="tag"><span class="tag-dot"></span> Contrat arabe supprimé</div>
+        <div class="tag"><span class="tag-dot"></span> Toutes les pages traitées</div>
+      </div>
+
+      <button class="btn" id="cleanBtn" disabled>
+        <div class="progress-bar" id="progressBar"></div>
+        <span id="btnText">Choisir un fichier d'abord</span>
+      </button>
+
+      <div class="status" id="statusMsg"></div>
+    </div>
+
+    <footer>
+      PDF Cleaner · Propulsé par PyMuPDF · <a href="https://github.com" style="color: inherit;">GitHub</a>
+    </footer>
+  </div>
+
+  <script>
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const cleanBtn = document.getElementById('cleanBtn');
+    const btnText = document.getElementById('btnText');
+    const progressBar = document.getElementById('progressBar');
+    const statusMsg = document.getElementById('statusMsg');
+    const fileNameEl = document.getElementById('fileName');
+
+    let selectedFile = null;
+
+    function setFile(file) {
+      if (!file || !file.name.endsWith('.pdf')) {
+        showStatus('error', 'Veuillez sélectionner un fichier PDF valide.');
+        return;
+      }
+      selectedFile = file;
+      fileNameEl.textContent = '📄 ' + file.name;
+      fileNameEl.style.display = 'block';
+      dropZone.classList.add('has-file');
+      cleanBtn.disabled = false;
+      btnText.textContent = 'Nettoyer le PDF';
+      hideStatus();
+    }
+
+    fileInput.addEventListener('change', e => {
+      if (e.target.files[0]) setFile(e.target.files[0]);
+    });
+
+    dropZone.addEventListener('dragover', e => {
+      e.preventDefault();
+      dropZone.classList.add('drag-over');
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('drag-over');
+    });
+
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('drag-over');
+      const file = e.dataTransfer.files[0];
+      if (file) setFile(file);
+    });
+
+    cleanBtn.addEventListener('click', async () => {
+      if (!selectedFile) return;
+
+      cleanBtn.disabled = true;
+      btnText.textContent = 'Traitement en cours…';
+      progressBar.style.width = '30%';
+      hideStatus();
+
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+
+      try {
+        progressBar.style.width = '60%';
+
+        const response = await fetch('/clean', {
+          method: 'POST',
+          body: formData
+        });
+
+        progressBar.style.width = '90%';
+
+        if (!response.ok) {
+          const err = await response.json();
+          throw new Error(err.error || 'Erreur serveur');
+        }
+
+        // Trigger download
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const cleanName = selectedFile.name.replace('.pdf', '_clean.pdf');
+        a.href = url;
+        a.download = cleanName;
+        a.click();
+        URL.revokeObjectURL(url);
+
+        progressBar.style.width = '100%';
+        showStatus('success', '✓ PDF nettoyé téléchargé avec succès !');
+
+        setTimeout(() => {
+          progressBar.style.width = '0%';
+          btnText.textContent = 'Nettoyer un autre fichier';
+          cleanBtn.disabled = false;
+        }, 1500);
+
+      } catch (err) {
+        progressBar.style.width = '0%';
+        showStatus('error', '✗ ' + (err.message || 'Une erreur est survenue.'));
+        cleanBtn.disabled = false;
+        btnText.textContent = 'Réessayer';
+      }
+    });
+
+    function showStatus(type, msg) {
+      statusMsg.className = 'status ' + type;
+      statusMsg.innerHTML = type === 'error'
+        ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>${msg}`
+        : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20,6 9,17 4,12"/></svg>${msg}`;
+    }
+
+    function hideStatus() {
+      statusMsg.className = 'status';
+      statusMsg.style.display = 'none';
+    }
+  </script>
+</body>
+</html>
